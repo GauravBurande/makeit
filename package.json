@@ -45,7 +45,7 @@
     "mailgun.js": "9.4.1",
     "mongodb": "5.9.2",
     "mongoose": "^7.6.10",
-    "next": "14.2.4",
+    "next": "14.2.35",
     "next-auth": "^4.24.7",
     "next-sitemap": "^4.2.3",
     "nodemailer": "6.9.13",
