@@ -9,23 +9,22 @@ import { ToastAction } from "@/components/ui/toast";
 import { Button } from "@/components/ui/button";
 import { getUserForPolling } from "@/app/actions";
 import { sleep } from "@/helpers/utils";
+import { FREE_IMAGES, FREE_UPLOADS, imageAllowance } from "@/lib/plans";
 
-const LOCALSTORAGE_FORM_KEY = "interiorDesignFormData";
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB
+const LOCALSTORAGE_FORM_KEY = "roomDesignForm";
+const MAX_FILE_SIZE = 4 * 1024 * 1024; // The host refuses more than 4.5MB
 
 const FormSchema = z.object({
   beforeImage: z
     .string()
     .refine(
       (val) =>
-        val.startsWith("data:image") ||
-        val.startsWith("blob") ||
-        val.startsWith("http"),
+        val.startsWith("https://"),
       {
-        message: "Please provide a valid image input",
+        message: "Add a photo of your room, or paste an https image link",
       }
     ),
-  prompt: z.string().min(10).max(3900),
+  prompt: z.string().max(3900),
   negativePrompt: z.string().max(3900).optional(),
   style: z.string().optional(),
   roomType: z.string().optional(),
@@ -47,8 +46,7 @@ export const useInteriorDesignForm = (user: PlainUser) => {
   const defaultValues = {
     beforeImage: "",
     prompt: "",
-    negativePrompt:
-      "lowres, watermark, banner, logo, contactinfo, text, deformed, blurry, grained, blur, out of focus, out of frame, surreal, extra, ugly, upholstered walls, fabric walls, plush walls, mirror, mirrored, functional, realistic, illustration, distorted, horror",
+    negativePrompt: "",
     style: "",
     roomType: "",
     color: "",
@@ -191,7 +189,7 @@ export const useInteriorDesignForm = (user: PlainUser) => {
 
     const errorToast = (message: string) => {
       toast({
-        title: "Uh oh! Have you upgraded?",
+        title: "Time to upgrade?",
         description: message,
         variant: "destructive",
         action: (
@@ -215,31 +213,16 @@ export const useInteriorDesignForm = (user: PlainUser) => {
       return;
     }
 
-    // Free tier: allow up to 5 images if user has no plan (plan is undefined/null)
-    if (!user.plan) {
-      if (user.usedImages >= 5) {
-        errorToast(
-          "You have reached your free image limit (5). Please upgrade your account to add more images."
-        );
-        return;
-      }
-    } else {
-      if (!user.hasAccess) {
-        errorToast("It seems like you haven't purchased yet!");
-        return;
-      }
-      if (user.usedImages >= user.imageLimit) {
-        errorToast(
-          "It seems like you have reached your image limit. Please upgrade your account to add more images."
-        );
-        return;
-      }
-    }
-
-    if (user.storageLimit <= user.storageUsed) {
+    if ((user.usedImages ?? 0) >= imageAllowance(user)) {
       errorToast(
-        "It seems like you have reached your storage limit. Please upgrade."
+        user.hasAccess
+          ? "You've used all the images in your plan. Upgrade to make more."
+          : `You've used your ${FREE_IMAGES} free images. Upgrade to make more.`
       );
+      return;
+    }
+    if (user.hasAccess && user.storageLimit <= user.storageUsed) {
+      errorToast("Your storage is full. Upgrade to add more.");
       return;
     }
 
@@ -257,54 +240,27 @@ export const useInteriorDesignForm = (user: PlainUser) => {
 
     try {
       const formData = new FormData();
-      formData.append("userId", user._id);
-      formData.append("prompt", prompt);
-      formData.append("style", style || "");
-      formData.append("roomType", roomType || "");
-      formData.append("color", color || "");
-      formData.append("material", material || "");
-      if (beforeImage.startsWith("data:image")) {
-        // Convert dataURL to File
-        const arr = beforeImage.split(",");
-        const mimeMatch = arr[0].match(/:(.*?);/);
-        const mime = mimeMatch ? mimeMatch[1] : "image/png";
-        const bstr = atob(arr[1]);
-        let n = bstr.length;
-        const u8arr = new Uint8Array(n);
-        while (n--) {
-          u8arr[n] = bstr.charCodeAt(n);
-        }
-        const imageFile = new File([u8arr], "upload.png", { type: mime });
-        formData.append("image", imageFile);
-      } else if (beforeImage.startsWith("http")) {
-        // Send the image URL to the backend, let backend fetch it
-        formData.append("imageUrl", beforeImage);
-      } else {
-        toast({
-          variant: "destructive",
-          title: "Image Error",
-          description: "Could not process the image for generation.",
-        });
-        setIsLoading(false);
-        return;
-      }
+      const fields = { prompt, negativePrompt, style, roomType, color, material };
+      Object.entries(fields).forEach(([k, v]) => formData.append(k, v || ""));
+      formData.append("imageUrl", beforeImage);
       const response = await fetch("/api/generate", {
         method: "POST",
         body: formData,
       });
-      const respData = await response.json();
+      const respData = await response.json().catch(() => ({}));
       if (!response.ok) {
+        if (response.status === 402) {
+          errorToast(respData.message);
+          return;
+        }
         toast({
           variant: "destructive",
-          title: response.statusText,
-          description: respData.error || "Failed to generate image.",
+          title: "No design was made",
+          description:
+            respData.message || "Something went wrong. Please try again.",
         });
-        setIsLoading(false);
         return;
       }
-      predictionsRef.current = [...predictionsRef.current, respData.id];
-      setPredictions(predictionsRef.current);
-      updateLoadingState({ ...user, plan: userPlan });
       form.reset({
         ...defaultValues,
         beforeImage: form.getValues("beforeImage"),
@@ -315,7 +271,6 @@ export const useInteriorDesignForm = (user: PlainUser) => {
         title: "Image generated!",
         description: "Your AI interior image is ready.",
       });
-      setIsLoading(false);
       return;
     } catch (error: any) {
       toast({
@@ -334,18 +289,18 @@ export const useInteriorDesignForm = (user: PlainUser) => {
       toast({
         variant: "destructive",
         title: "Image File is too large",
-        description: "Maximum image file size is 5MB.",
+        description: "Maximum image file size is 4MB.",
       });
       return;
     }
 
     // Free tier: limit uploads to 5 images if user has no plan, using uploadedImage field
-    if (!user.plan && (user.uploadedImage ?? 0) >= 5) {
+    if (!user.hasAccess && (user.uploadedImage ?? 0) >= FREE_UPLOADS) {
       toast({
         variant: "destructive",
         title: "Image Upload Limit Reached",
         description:
-          "Free users can upload up to 5 images. Please upgrade to upload more.",
+          `Free accounts can upload ${FREE_UPLOADS} photos. Upgrade to add more.`,
       });
       return;
     }
@@ -355,10 +310,6 @@ export const useInteriorDesignForm = (user: PlainUser) => {
     try {
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("fileName", file.name);
-      formData.append("fileSize", file.size.toString());
-      formData.append("fileType", file.type);
-      formData.append("userId", user._id);
 
       const response = await fetch("/api/image-upload", {
         method: "POST",
@@ -366,7 +317,8 @@ export const useInteriorDesignForm = (user: PlainUser) => {
       });
 
       if (!response.ok) {
-        throw new Error("Failed to upload image");
+        const { error } = await response.json().catch(() => ({ error: "" }));
+        throw new Error(error || "Failed to upload image. Please try again.");
       }
 
       const data = await response.json();
@@ -393,7 +345,8 @@ export const useInteriorDesignForm = (user: PlainUser) => {
       toast({
         variant: "destructive",
         title: "Image Upload failed",
-        description: "Failed to upload image. Please try again.",
+        description:
+          error instanceof Error ? error.message : "Please try again.",
       });
     } finally {
       setUploading(false);

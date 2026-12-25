@@ -107,7 +107,7 @@ export function InteriorDesignForm({ user }: interiorFormProps) {
   };
 
   return (
-    <section className="flex flex-col h-full min-w-[24rem] md:h-[calc(100vh-80px)] md:max-h-[calc(100vh-80px)]">
+    <section className="flex flex-col h-full md:h-[calc(100vh-80px)] md:max-h-[calc(100vh-80px)]">
       <ScrollArea>
         <div className="flex-grow border-r border-t-border p-4 space-y-6">
           <Form {...form}>
@@ -156,7 +156,7 @@ export function InteriorDesignForm({ user }: interiorFormProps) {
                                 }}
                               />
                             </div>
-                            <div className="flex items-center justify-center gap-4">
+                            <div className="flex flex-wrap items-center justify-center gap-4">
                               <label
                                 htmlFor="file-upload-beforeImage"
                                 className={cn(
@@ -262,9 +262,9 @@ export function InteriorDesignForm({ user }: interiorFormProps) {
                 name="prompt"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Prompt</FormLabel>
+                    <FormLabel>What do you want? (optional)</FormLabel>
                     <Textarea
-                      placeholder="Describe the desired interior design..."
+                      placeholder="A cosy reading corner by the window"
                       {...field}
                     />
                     <FormMessage />
@@ -277,9 +277,9 @@ export function InteriorDesignForm({ user }: interiorFormProps) {
                 name="negativePrompt"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Negative Prompt</FormLabel>
+                    <FormLabel>What should we avoid? (optional)</FormLabel>
                     <Textarea
-                      placeholder="Describe what you don't want in the design..."
+                      placeholder="Dark colours, clutter"
                       {...field}
                     />
                     <FormMessage />

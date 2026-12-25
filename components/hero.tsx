@@ -30,7 +30,7 @@ const Hero = ({ session }: Props) => {
           }}
         >
           <p className="text-xl text-accent max-w-2xl mx-auto">
-            Use MakeIt.ai to fill up your empty rooms with the perfect design or
+            Use MakeIt to fill up your empty rooms with the perfect design or
             change the way your rooms look, it&apos;s simple and easy!
           </p>
         </Fade>

@@ -4,6 +4,7 @@ import { CircleUser, HardDrive, ImageIcon, Mail } from "lucide-react";
 import UsageCard from "@/components/studio/blocks/usage";
 import { DangerZone } from "@/components/blocks/dangerZone";
 import { getBilling, getUser } from "@/lib/db";
+import { imageAllowance } from "@/lib/plans";
 import { PlainUser } from "@/helpers/types";
 import { BillingSection } from "@/components/blocks/billing";
 import CustomerSupport from "@/components/blocks/customerSupport";
@@ -23,7 +24,7 @@ export default async function Settings() {
       status: "unpaid",
       currentPeriodStart: undefined,
       currentPeriodEnd: undefined,
-      cancelAtPeriodEnd: new Date(),
+      cancelAtPeriodEnd: false,
       endedAt: undefined,
     };
   }
@@ -60,7 +61,7 @@ const AccountOverview = async ({ user }: UserProps) => {
             icon={<ImageIcon className="h-5 w-5 text-muted-foreground" />}
             title="Image Usage"
             used={user?.usedImages || 0}
-            limit={user?.imageLimit || 0}
+            limit={imageAllowance(user)}
             unit="images"
           />
           <UsageCard

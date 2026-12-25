@@ -14,7 +14,7 @@ const Header = ({ session }: Props) => {
     { name: "How It Works", href: "#how-it-works" },
     { name: "Pricing", href: "#pricing" },
     { name: "FAQ", href: "#faq" },
-    { name: "Contact Us", href: `mailto:support@${configs.domain}` },
+    { name: "Contact Us", href: `mailto:${configs.supportEmail}` },
   ];
 
   return (

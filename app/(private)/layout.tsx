@@ -5,6 +5,8 @@ import configs from "@/config";
 import { StudioTopBar } from "@/components/studio/studioTopBar";
 import { getUser } from "@/lib/db";
 
+export const dynamic = "force-dynamic";
+
 export default async function LayoutPrivate({
   children,
 }: {

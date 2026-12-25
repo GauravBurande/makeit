@@ -1,4 +1,4 @@
-import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, DeleteObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { Upload } from "@aws-sdk/lib-storage";
 import { createPresignedPost } from "@aws-sdk/s3-presigned-post";
@@ -89,6 +89,19 @@ export async function uploadImageFileAndReturnUrl(
     return `${configs.r2.bucketUrl}/${Key}`;
   } catch (e) {
     throw e;
+  }
+}
+
+/** Deletes pictures we stored. Links to other sites are ignored. */
+export async function deleteImages(urls: string[]) {
+  const ours = `${configs.r2.bucketUrl}/`;
+  const keys = urls.filter((url) => url.startsWith(ours)).map((url) => url.slice(ours.length));
+  for (let i = 0; i < keys.length; i += 20) {
+    await Promise.all(
+      keys.slice(i, i + 20).map((Key) =>
+        s3Client.send(new DeleteObjectCommand({ Bucket: env.CLOUDFLARE_BUCKET_NAME, Key }))
+      )
+    );
   }
 }
 

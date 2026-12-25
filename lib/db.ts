@@ -6,6 +6,7 @@ import { cache } from "react";
 import Subscription from "@/models/Subscriptions";
 import { PlainUser } from "@/helpers/types";
 import BeforeImage from "@/models/BeforeImages";
+import { resetYearlyUsage } from "./usage";
 
 export const getUser = cache(async (): Promise<PlainUser | null> => {
   try {
@@ -19,6 +20,7 @@ export const getUser = cache(async (): Promise<PlainUser | null> => {
     const { id } = session.user;
 
     await connectMongo();
+    await resetYearlyUsage(id);
 
     const user = await User.findById(id, {
       interiorImages: { $slice: -12 },
@@ -53,7 +55,9 @@ export const getBilling = cache(async () => {
     const { id } = session.user;
     await connectMongo();
 
-    const billing = await Subscription.findOne({ userId: id });
+    const billing = await Subscription.findOne({ userId: id }).sort({
+      createdAt: -1,
+    });
     if (!billing) {
       console.error("userId: ", id);
       return null;

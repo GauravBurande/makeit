@@ -37,7 +37,7 @@ interface PricingProps {
 }
 
 const PricingTable: React.FC<PricingProps> = ({ checkout, plans }) => {
-  const [isYearly, setIsYearly] = useState(true);
+  const [isYearly, setIsYearly] = useState(false);
 
   return (
     <div className={`container mx-auto px-4`}>
@@ -115,7 +115,6 @@ const PricingCard: React.FC<{
       <ButtonCheckout
         checkout={checkout}
         popular={plan.popular}
-        isYearly={isYearly}
         priceId={isYearly ? plan.yearlyPriceId : plan.priceId}
       />
     </CardFooter>
@@ -126,16 +125,12 @@ interface ButtonCheckoutProps {
   checkout: boolean;
   popular: boolean | undefined;
   priceId: string;
-  isYearly: boolean;
-  mode?: "payment" | "subscription";
 }
 
 const ButtonCheckout: React.FC<ButtonCheckoutProps> = ({
-  isYearly,
   checkout = false,
   popular = false,
   priceId,
-  mode = "subscription",
 }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -154,10 +149,6 @@ const ButtonCheckout: React.FC<ButtonCheckoutProps> = ({
           },
           body: JSON.stringify({
             priceId,
-            mode,
-            isYearly,
-            successUrl: window.location.href,
-            cancelUrl: window.location.href,
           }),
         });
 

@@ -8,9 +8,9 @@ import ClientLayout from "@/components/layout-client";
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
 
 export const metadata: Metadata = getSEOTags({
-  title: "MakeIt | Design your Interior",
+  title: "MakeIt | AI interior design from a photo of your room",
   description: configs.description,
-  keywords: ["keyword"],
+  keywords: ["AI interior design", "room redesign", "virtual staging", "furnish empty room photo"],
   extraTags: {
     metadataBase: new URL(`https://${configs.domain}/`),
     robots: {

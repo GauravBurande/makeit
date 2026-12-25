@@ -116,7 +116,7 @@ export default function PrivacyPolicy() {
         </p>
 
         <h3 className="text-lg font-semibold mb-2 mt-6">
-          5.1 Replicate AI Models
+          5.1 Google Gemini
         </h3>
         <ul className="list-disc pl-6 mb-4 space-y-2">
           <li>Interior design generation AI models</li>
@@ -238,7 +238,7 @@ export default function PrivacyPolicy() {
         <h2 className="text-xl font-semibold mb-4">13. Contact Us</h2>
         <p className="mb-4">
           If you have any questions about this Privacy Policy or our data
-          practices, please contact us at privacy@makeit.com or through our
+          practices, please contact us at support@gauravvan.com or through our
           support channels.
         </p>
       </section>
