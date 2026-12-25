@@ -19,7 +19,7 @@ const faqList = [
   {
     question: "Do I still need an interior designer?",
     answer:
-      "MakeIt.ai is super versatile and might be all you need. But if your project is more complex, an interior designer could bring extra value. We like to think of it as AI and designers working hand-in-hand.",
+      "MakeIt is super versatile and might be all you need. But if your project is more complex, an interior designer could bring extra value. We like to think of it as AI and designers working hand-in-hand.",
   },
   {
     question: "Is my payment secure?",
@@ -32,12 +32,12 @@ const faqList = [
       "We take your privacy seriously and keep your uploads confidential. We won’t share anything without your permission, and we stick to strict data protection practices. You can check out our Privacy Policy for more details.",
   },
   {
-    question: "How can I change the color scheme of my room with MakeIt.ai?",
+    question: "How can I change the color scheme of my room with MakeIt?",
     answer:
       "It’s easy! You can pick from our color palettes or create your own. The AI will show you how the colors look in your room, so you can play around before deciding.",
   },
   {
-    question: "Can MakeIt.ai help me arrange my furniture?",
+    question: "Can MakeIt help me arrange my furniture?",
     answer:
       "Yep, our AI can suggest furniture layouts based on your room’s shape and size. You can try different setups and see how they work with the overall design.",
   },
@@ -49,7 +49,7 @@ const faqList = [
   // {
   //   question: "What if I’m not happy with the service? Can I get a refund?",
   //   answer:
-  //     "We want you to be satisfied with MakeIt.ai. If you’re not, reach out to our support team. Refunds are handled case by case, according to our policy.",
+  //     "We want you to be satisfied with MakeIt. If you’re not, reach out to our support team. Refunds are handled case by case, according to our policy.",
   // },
 ];
 

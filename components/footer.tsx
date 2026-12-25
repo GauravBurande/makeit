@@ -11,12 +11,12 @@ const Footer = () => {
     { name: "How It Works", href: "#how-it-works" },
     { name: "Pricing", href: "#pricing" },
     { name: "FAQ", href: "#faq" },
-    { name: "Contact Us", href: `mailto:support@${configs.domain}` },
+    { name: "Contact Us", href: `mailto:${configs.supportEmail}` },
   ];
 
   const legalLinks = [
-    { name: "Terms of Service", href: "#" },
-    { name: "Privacy Policy", href: "#" },
+    { name: "Terms of Service", href: "/tos" },
+    { name: "Privacy Policy", href: "/privacy" },
   ];
 
   return (

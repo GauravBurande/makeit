@@ -1,147 +1,69 @@
+import { randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { uploadImageFileAndReturnUrl } from "@/lib/r2";
-import User from "@/models/User";
-import connectMongo from "@/lib/mongoose";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/next-auth";
 import sharp from "sharp";
+import { uploadImageFileAndReturnUrl } from "@/lib/r2";
+import { currentUserId } from "@/lib/session";
+import { FREE_UPLOADS } from "@/lib/plans";
+import connectMongo from "@/lib/mongoose";
 import BeforeImage from "@/models/BeforeImages";
+import User from "@/models/User";
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5MB in bytes
+const MAX_FILE_SIZE = 4 * 1024 * 1024; // The host refuses requests over 4.5MB.
+
+const fail = (status: number, error: string) =>
+  NextResponse.json({ error }, { status });
 
 export async function POST(req: NextRequest) {
-  await connectMongo();
-
+  const userId = await currentUserId();
+  if (!userId) return fail(401, "Please sign in first.");
   try {
-    //@ts-ignore
-    const session = await getServerSession(authOptions);
-    if (session) {
-      const formData = await req.formData();
-      const file = formData.get("file") as File | null;
-      const userId = formData.get("userId") as string;
-
-      console.log("formData: ", formData);
-      if (!file) {
-        return NextResponse.json(
-          { error: "No file uploaded" },
-          { status: 400 }
-        );
-      }
-
-      if (file.size > MAX_FILE_SIZE) {
-        return NextResponse.json(
-          { error: "File is too large. Maximum size is 5MB." },
-          { status: 400 }
-        );
-      }
-
-      // Read file as ArrayBuffer
-      const arrayBuffer = await file.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
-
-      // Detect file type
-      const fileType = await sharp(buffer)
-        .metadata()
-        .then((info) => info.format);
-
-      // Compress image
-      let quality = 90;
-      let compressedImage;
-      let outputFormat;
-
-      switch (fileType) {
-        case "jpeg":
-        case "jpg":
-          compressedImage = await sharp(buffer).jpeg({ quality }).toBuffer();
-          outputFormat = "jpeg";
-          break;
-        case "png":
-          compressedImage = await sharp(buffer).png({ quality }).toBuffer();
-          outputFormat = "png";
-          break;
-        case "webp":
-          compressedImage = await sharp(buffer).webp({ quality }).toBuffer();
-          outputFormat = "webp";
-          break;
-        default:
-          // For unsupported formats, we'll convert to PNG
-          compressedImage = await sharp(buffer).png({ quality }).toBuffer();
-          outputFormat = "png";
-      }
-
-      const compressedSizeInKB = compressedImage.byteLength / 1024;
-      console.log(
-        "Compressed image size:",
-        compressedSizeInKB.toFixed(2),
-        "KB"
-      );
-
-      // Create a new File object from the compressed buffer
-      const fileName = `${Date.now()}-${file.name.replace(
-        /\.[^/.]+$/,
-        ""
-      )}.${outputFormat}`;
-      // Convert Buffer to Uint8Array for File constructor compatibility
-      const compressedFile = new File(
-        [new Uint8Array(compressedImage)],
-        fileName,
-        {
-          type: `image/${outputFormat}`,
-        }
-      );
-
-      // Upload the compressed file
-      const fileUrl = await uploadImageFileAndReturnUrl(
-        compressedFile,
-        fileName
-      );
-
-      // Fetch user to check plan
-      let user = await User.findById(userId);
-      if (!user) {
-        return NextResponse.json({ error: "User not found" }, { status: 404 });
-      }
-
-      // Increment uploadedImage for all users
-      user.uploadedImage = (user.uploadedImage || 0) + 1;
-      // Ensure storageUsed is a number and not NaN
-      if (typeof user.storageUsed !== "number" || isNaN(user.storageUsed)) {
-        user.storageUsed = 0;
-      }
-      user.storageUsed += compressedSizeInKB;
-      // Only set plan if it is a valid value
-      if (user.plan === null || user.plan === undefined) {
-        user.plan = undefined;
-      }
-      await user.save();
-
-      const addedBeforeImage = await BeforeImage.create({
-        userId,
-        imageUrl: fileUrl,
-      });
-
-      if (!addedBeforeImage) {
-        return NextResponse.json(
-          { error: "Failed to add image" },
-          { status: 500 }
-        );
-      }
-
-      return NextResponse.json({
-        fileUrl,
-        updatedStorageUsed: user.storageUsed,
-      });
-    } else {
-      return NextResponse.json(
-        { error: "You must be logged in!" },
-        { status: 401 }
-      );
+    if (!(await connectMongo())) return fail(503, "Please try again soon.");
+    const file = (await req.formData()).get("file");
+    if (!(file instanceof File)) return fail(400, "No file uploaded");
+    if (file.size > MAX_FILE_SIZE) {
+      return fail(400, "File is too large. Maximum size is 4MB.");
     }
+
+    const user = await User.findById(userId);
+    if (!user) return fail(404, "User not found");
+    if (!user.hasAccess && (user.uploadedImage ?? 0) >= FREE_UPLOADS) {
+      return fail(402, `Free accounts can upload ${FREE_UPLOADS} photos. Upgrade to add more.`);
+    }
+    if (user.hasAccess && user.storageLimit && (user.storageUsed ?? 0) >= user.storageLimit) {
+      return fail(402, "Your storage is full. Upgrade to add more.");
+    }
+
+    let photo: Buffer;
+    try {
+      // rotate() applies the phone's orientation, which is otherwise lost and leaves rooms sideways.
+      photo = await sharp(Buffer.from(await file.arrayBuffer()))
+        .rotate()
+        .resize({ width: 2048, height: 2048, fit: "inside", withoutEnlargement: true })
+        .flatten({ background: "#ffffff" })
+        .jpeg({ quality: 90 })
+        .toBuffer();
+    } catch {
+      return fail(400, "That file isn't a photo we can read. Use JPG, PNG or WebP.");
+    }
+
+    const name = `${userId}/${randomUUID()}.jpeg`;
+    const fileUrl = await uploadImageFileAndReturnUrl(
+      new File([new Uint8Array(photo)], name, { type: "image/jpeg" }),
+      name
+    );
+    const sizeInKB = photo.length / 1024;
+    await BeforeImage.create({ userId, imageUrl: fileUrl });
+    const updated = await User.findByIdAndUpdate(
+      userId,
+      { $inc: { uploadedImage: 1, storageUsed: sizeInKB } },
+      { new: true }
+    );
+    return NextResponse.json({
+      fileUrl,
+      updatedStorageUsed: updated?.storageUsed ?? 0,
+    });
   } catch (error) {
     console.error("Error handling file upload:", error);
-    return NextResponse.json(
-      { error: "Failed to upload file" },
-      { status: 500 }
-    );
+    return fail(500, "Failed to upload file");
   }
 }

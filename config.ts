@@ -1,6 +1,7 @@
 const configs = {
-  domain: "makeit.guaravvan.com",
+  domain: "makeit.gauravvan.com",
   appName: "makeIt",
+  supportEmail: "support@gauravvan.com",
   description:
     "Reimagine your space and rooms with AI-powered interior design. Get instant, personalized room ideas tailored to your style and needs. Explore countless design possibilities effortlessly, whether you're a homeowner or design pro. Transform your home with a click.",
   auth: {
@@ -42,10 +43,8 @@ const configs = {
         "Discover your inner designer and create your dream home with our cost-effective, user-friendly software.",
       features: [
         "250 interior images per month",
-        "Create up to 4 interior designs in parallel",
         "1GB cloud storage for images",
         "Personal-use only",
-        "Small watermark",
       ],
     },
     {
@@ -63,9 +62,7 @@ const configs = {
         "Brainstorm ideas quickly, impress clients with stunning visuals, and close deals faster using our professional tools.",
       features: [
         "1,000 interior images per month",
-        "Create up to 8 interior designs in parallel",
         "5GB cloud storage for images",
-        "AI Prompt suggestions",
         "Commercial license",
         "No watermark",
       ],
@@ -86,9 +83,7 @@ const configs = {
         "Empower your firm with cutting-edge AI technology to enhance efficiency and stay competitive in the market.",
       features: [
         "5,000 interior images per month",
-        "Create up to 16 interior designs in parallel",
         "25GB cloud storage for images",
-        "AI Prompt suggestions",
         "Commercial license",
         "No watermark",
       ],

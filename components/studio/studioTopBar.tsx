@@ -5,6 +5,7 @@ import logo from "@/app/icon.png";
 import { UserAvatar } from "./blocks/userAvatar";
 import ButtonUpgrade from "./blocks/buttonUpgrade";
 import { ImageUsageInfo, UsagePill } from "./blocks/usage";
+import { imageAllowance } from "@/lib/plans";
 import { PlainUser } from "@/helpers/types";
 
 interface studioTopBarProps {
@@ -33,7 +34,7 @@ export async function StudioTopBar({ user }: studioTopBarProps) {
         <div className="hidden md:flex items-center space-x-4 lg:space-x-8">
           <ImageUsageInfo
             usedImages={user?.usedImages || 0}
-            imageLimit={user?.imageLimit || 0}
+            imageLimit={imageAllowance(user)}
           />
           <UsagePill
             storageUsed={user?.storageUsed || 0}

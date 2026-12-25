@@ -38,10 +38,13 @@ const formatStorage = (value: number): string => {
 };
 
 const UsageCard = ({ icon, title, used, limit, unit }: UsageCardProps) => {
-  const percentage = (used / limit) * 100;
+  const percentage = limit ? Math.min((used / limit) * 100, 100) : 0;
   const formattedUsed = unit === "KB" ? formatStorage(used) : `${used} ${unit}`;
-  const formattedLimit =
-    unit === "KB" ? formatStorage(limit) : `${limit} ${unit}`;
+  const formattedLimit = !limit
+    ? ""
+    : unit === "KB"
+    ? formatStorage(limit)
+    : `${limit} ${unit}`;
 
   return (
     <div className="flex flex-col space-y-2">
@@ -66,13 +69,15 @@ export function UsagePill({ storageUsed, storageLimit }: UsageProps) {
       <Tooltip>
         <TooltipTrigger>
           <div className="flex items-center gap-4">
-            <Progress
-              className="min-w-14 hidden md:block"
-              value={usagePercentage}
-            />
+            {!!storageLimit && (
+              <Progress
+                className="min-w-14 hidden md:block"
+                value={usagePercentage}
+              />
+            )}
             <p className="text-muted-foreground">
               <span className="text-foreground font-semibold">Storage</span> (
-              {storageLimit == 0
+              {!storageLimit
                 ? formatStorage(storageUsed)
                 : `${usagePercentage.toFixed(2)} %`}
               )
@@ -81,8 +86,9 @@ export function UsagePill({ storageUsed, storageLimit }: UsageProps) {
         </TooltipTrigger>
         <TooltipContent>
           <p>
-            You have used {formatStorage(storageUsed)} out of{" "}
-            {formatStorage(storageLimit)} storage.
+            You have used {formatStorage(storageUsed)}
+            {storageLimit ? ` out of ${formatStorage(storageLimit)}` : ""} of
+            storage.
           </p>
         </TooltipContent>
       </Tooltip>

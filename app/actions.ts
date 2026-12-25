@@ -4,6 +4,7 @@ import { PlainUser } from "@/helpers/types";
 import { getBeforeImages, getUser } from "@/lib/db";
 import connectMongo from "@/lib/mongoose";
 import { authOptions } from "@/lib/next-auth";
+import { currentUserId } from "@/lib/session";
 import InteriorImage from "@/models/InteriorImage";
 import User from "@/models/User";
 import { getServerSession } from "next-auth";
@@ -36,7 +37,10 @@ export async function getPreviousImages() {
 export const getImageInfo = cache(async function (imageId: string) {
   try {
     await connectMongo();
-    const imageInfo = await InteriorImage.findOne({ _id: imageId });
+    // Only the owner may see a design and its prompt.
+    const userId = await currentUserId();
+    if (!userId) return null;
+    const imageInfo = await InteriorImage.findOne({ _id: imageId, userId });
     const plainImageInfo = await JSON.parse(JSON.stringify(imageInfo));
     if (!imageInfo) {
       return null;

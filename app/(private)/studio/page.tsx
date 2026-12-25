@@ -13,10 +13,10 @@ const Studio = async () => {
   return (
     <main className="flex flex-col w-screen md:flex-row md:h-[calc(100vh-80px)] md:max-h-[calc(100vh-80px)]">
       <PricingDialog />
-      <div className="w-full md:w-1/3 md:max-w-md">
+      <div className="w-full md:w-96 md:shrink-0">
         <InteriorDesignForm user={user} />
       </div>
-      <div className="w-full md:w-2/3 md:flex-grow md:ml-2">
+      <div className="w-full md:w-auto md:min-w-0 md:flex-1 md:ml-2">
         <ImageGallery user={user} />
       </div>
     </main>

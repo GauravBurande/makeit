@@ -60,7 +60,7 @@ const UserTypeGrid = () => {
         <p className="text-xl text-accent text-center max-w-2xl mx-auto mb-6">
           Whether you&apos;re looking to envision your dream home, impress
           clients with stunning designs, or maximize your rental potential,
-          makeit.ai offers the resources you need.
+          MakeIt offers the resources you need.
         </p>
       </Fade>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 p-4">

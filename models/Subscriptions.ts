@@ -62,7 +62,16 @@ const subscriptionSchema = new Schema<ISubscription>(
     },
     status: {
       type: String,
-      enum: ["active", "canceled", "incomplete", "past_due", "unpaid"],
+      enum: [
+        "active",
+        "trialing",
+        "canceled",
+        "incomplete",
+        "incomplete_expired",
+        "past_due",
+        "paused",
+        "unpaid",
+      ],
       required: true,
     },
     currentPeriodStart: {

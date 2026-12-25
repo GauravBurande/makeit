@@ -40,7 +40,6 @@ const interiorImageSchema = new Schema<IInteriorImage>(
     },
     prompt: {
       type: String,
-      required: true,
     },
     negativePrompt: {
       type: String,

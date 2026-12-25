@@ -209,7 +209,7 @@ export default function TermsOfService() {
         <h2 className="text-xl font-semibold mb-4">14. Contact Information</h2>
         <p className="mb-4">
           If you have any questions about these Terms of Service, please contact
-          us through our support channels or email us at support@makeit.com.
+          us through our support channels or email us at support@gauravvan.com.
         </p>
       </section>
     </main>

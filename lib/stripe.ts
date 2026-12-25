@@ -1,12 +1,27 @@
 import { env } from "@/env";
 import Stripe from "stripe";
 
+let client: Stripe | undefined;
+export const stripe = () =>
+  (client ??= new Stripe(env.STRIPE_SECRET_KEY, { apiVersion: "2024-06-20" }));
+
+/** Stops a subscription now. One that Stripe has already ended or no longer knows counts as stopped. */
+export async function cancelSubscription(id: string) {
+  try {
+    const sub = await stripe().subscriptions.retrieve(id);
+    if (sub.status !== "canceled" && sub.status !== "incomplete_expired") {
+      await stripe().subscriptions.cancel(id);
+    }
+  } catch (error) {
+    if ((error as { code?: string })?.code !== "resource_missing") throw error;
+  }
+}
+
 interface CreateCheckoutParams {
   priceId: string;
   mode: Stripe.Checkout.SessionCreateParams.Mode;
   successUrl: string;
   cancelUrl: string;
-  isYearly: boolean;
   couponId?: string;
   clientReferenceId?: string;
   user?: {
@@ -24,9 +39,7 @@ export const createCheckout = async ({
   clientReferenceId,
   user,
 }: CreateCheckoutParams): Promise<string | null> => {
-  const stripe = new Stripe(env.STRIPE_SECRET_KEY!, {
-    apiVersion: "2024-06-20",
-  });
+  const client = stripe();
 
   const extraParams: Partial<Stripe.Checkout.SessionCreateParams> = {};
 
@@ -43,7 +56,7 @@ export const createCheckout = async ({
     extraParams.tax_id_collection = { enabled: true };
   }
 
-  const stripeSession = await stripe.checkout.sessions.create({
+  const stripeSession = await client.checkout.sessions.create({
     mode,
     allow_promotion_codes: true,
     client_reference_id: clientReferenceId,
@@ -78,11 +91,9 @@ export const createCustomerPortal = async ({
   returnUrl,
 }: CreateCustomerPortalParams): Promise<string | null> => {
   try {
-    const stripe = new Stripe(env.STRIPE_SECRET_KEY!, {
-      apiVersion: "2024-06-20",
-    });
+    const client = stripe();
 
-    const portalSession = await stripe.billingPortal.sessions.create({
+    const portalSession = await client.billingPortal.sessions.create({
       customer: customerId,
       return_url: returnUrl,
     });
@@ -98,11 +109,9 @@ export const findCheckoutSession = async (
   sessionId: string
 ): Promise<Stripe.Checkout.Session | null> => {
   try {
-    const stripe = new Stripe(env.STRIPE_SECRET_KEY!, {
-      apiVersion: "2024-06-20",
-    });
+    const client = stripe();
 
-    const session = await stripe.checkout.sessions.retrieve(sessionId, {
+    const session = await client.checkout.sessions.retrieve(sessionId, {
       expand: ["line_items"],
     });
 
